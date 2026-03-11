@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DROPZONE — File Exchange</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --accent2: #7c3aed;
+    --text: #e8e8f0;
+    --muted: #5a5a7a;
+    --danger: #ff4466;
+    --card: #13131d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  body::after {
+    content: '';
+    position: fixed;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb2 {
+    position: fixed;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,255,136,0.08) 0%, transparent 70%);
+    bottom: -80px; left: -80px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 28px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .status-pill {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    border: 1px solid rgba(0,255,136,0.3);
+    padding: 4px 12px;
+    border-radius: 100px;
+    letter-spacing: 0.1em;
+  }
+
+  main {
+    position: relative;
+    z-index: 10;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 64px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 span {
+    color: var(--accent);
+  }
+
+  .hero p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tab {
+    padding: 10px 32px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .tab:hover:not(.active) {
+    color: var(--text);
+  }
+
+  /* Upload Panel */
+  .panel {
+    display: none;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .panel.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 72px 48px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,255,136,0.05) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--accent);
+    background: rgba(0,255,136,0.04);
+  }
+
+  .drop-zone:hover::before, .drop-zone.dragging::before {
+    opacity: 1;
+  }
+
+  .drop-icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+    display: block;
+    filter: grayscale(0.3);
+  }
+
+  .drop-zone h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .drop-zone p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-primary:hover {
+    background: #00e87a;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0,255,136,0.3);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #fileInput { display: none; }
+
+  /* Progress */
+  .upload-progress {
+    display: none;
+    margin-top: 24px;
+  }
+
+  .upload-progress.show { display: block; }
+
+  .file-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.3s;
+  }
+
+  .file-item.done { border-color: var(--accent); }
+
+  .file-icon-wrap {
+    width: 40px; height: 40px;
+    background: rgba(0,255,136,0.1);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .file-info { flex: 1; min-width: 0; }
+  .file-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .file-size {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .share-code-box {
+    display: none;
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .share-code-box.show { display: block; }
+
+  .share-code-box h3 {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .code-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .share-code {
+    font-family: 'Space Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    background: rgba(0,255,136,0.08);
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: 1px solid rgba(0,255,136,0.2);
+  }
+
+  .copy-btn {
+    padding: 10px 16px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: 'Syne', sans-serif;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .copy-btn.copied {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Download panel */
+  .download-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px;
+    text-align: center;
+  }
+
+  .code-input-wrap {
+    display: flex;
+    gap: 12px;
+    max-width: 420px;
+    margin: 0 auto 24px;
+  }
+
+  .code-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 1.2rem;
+    letter-spacing: 0.3em;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .code-input:focus { border-color: var(--accent); }
+  .code-input::placeholder { color: var(--muted); letter-spacing: 0.1em; font-size: 0.9rem; }
+
+  /* File list for download */
+  .file-list {
+    margin-top: 24px;
+  }
+
+  .download-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.2s;
+  }
+
+  .download-item:hover { border-color: rgba(0,255,136,0.3); }
+
+  .download-btn {
+    margin-left: auto;
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .download-btn:hover {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .error-msg.show { display: block; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 48px;
+  }
+
+  .stat {
+    flex: 1;
+    padding: 20px;
+    text-align: center;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+  }
+
+  .stat:last-child { border-right: none; }
+
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    z-index: 1000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .no-files {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 32px;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 20px 24px; }
+    .drop-zone { padding: 40px 24px; }
+    .download-panel { padding: 28px 20px; }
+    .code-input-wrap { flex-direction: column; }
+    .stats-bar { flex-direction: column; }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); }
+    .stat:last-child { border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+<div class="glow-orb2"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    DROPZONE
+  </div>
+  <div class="status-pill">● LIVE</div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Share files.<br><span>Instantly.</span></h1>
+    <p>// Upload → get a code → anyone can download</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload')">↑ Upload</button>
+    <button class="tab" onclick="switchTab('download')">↓ Download</button>
+  </div>
+
+  <!-- UPLOAD PANEL -->
+  <div class="panel active" id="upload-panel">
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <span class="drop-icon">📦</span>
+      <h2>Drop your files here</h2>
+      <p>or click to browse · any file type · up to 50MB</p>
+      <button class="btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+        Choose Files
+      </button>
+    </div>
+
+    <input type="file" id="fileInput" multiple>
+
+    <div class="upload-progress" id="uploadProgress"></div>
+
+    <div class="share-code-box" id="shareCodeBox">
+      <h3>YOUR SHARE CODE</h3>
+      <div class="code-display">
+        <div class="share-code" id="shareCode">——</div>
+        <button class="copy-btn" id="copyBtn" onclick="copyCode()">
+          <span>📋</span> Copy
+        </button>
+      </div>
+      <p style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-top:16px;">
+        Share this code with anyone to let them download your files
+      </p>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD PANEL -->
+  <div class="panel" id="download-panel">
+    <div class="download-panel">
+      <span class="drop-icon">🔍</span>
+      <h2 style="margin-bottom:8px;font-size:1.4rem;">Enter share code</h2>
+      <p style="font-family:'Space Mono',monospace;font-size:0.78rem;color:var(--muted);margin-bottom:28px;">
+        Type the 6-digit code to access shared files
+      </p>
+
+      <div class="code-input-wrap">
+        <input class="code-input" id="codeInput" placeholder="ABC123" maxlength="6"
+          oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')lookupCode()">
+        <button class="btn-primary" onclick="lookupCode()">Find →</button>
+      </div>
+
+      <div class="error-msg" id="errorMsg">⚠ No files found with that code. Try again.</div>
+
+      <div class="file-list" id="downloadFileList"></div>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-value" id="statFiles">0</span>
+      <span class="stat-label">FILES SHARED</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" id="statCodes">0</span>
+      <span class="stat-label">SHARE CODES</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" id="statSize">0 B</span>
+      <span class="stat-label">DATA STORED</span>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// In-memory file store: { code: { files: [{name, size, type, data}] } }
+const fileStore = {};
+let totalFiles = 0;
+let totalCodes = 0;
+let totalBytes = 0;
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tab + '-panel').classList.add('active');
+  event.target.classList.add('active');
+}
+
+function generateCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function fileIcon(type) {
+  if (type.startsWith('image/')) return '🖼️';
+  if (type.startsWith('video/')) return '🎬';
+  if (type.startsWith('audio/')) return '🎵';
+  if (type.includes('pdf')) return '📄';
+  if (type.includes('zip') || type.includes('rar') || type.includes('gz')) return '🗜️';
+  if (type.includes('text') || type.includes('json') || type.includes('xml')) return '📝';
+  if (type.includes('sheet') || type.includes('excel') || type.includes('csv')) return '📊';
+  if (type.includes('word') || type.includes('document')) return '📃';
+  return '📦';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function updateStats() {
+  document.getElementById('statFiles').textContent = totalFiles;
+  document.getElementById('statCodes').textContent = totalCodes;
+  document.getElementById('statSize').textContent = formatSize(totalBytes);
+}
+
+// Drag and drop
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
+  handleFiles(Array.from(e.dataTransfer.files));
+});
+document.getElementById('fileInput').addEventListener('change', e => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = '';
+});
+
+function handleFiles(files) {
+  if (!files.length) return;
+
+  const code = generateCode();
+  fileStore[code] = { files: [] };
+  totalCodes++;
+
+  const progressDiv = document.getElementById('uploadProgress');
+  progressDiv.innerHTML = '';
+  progressDiv.classList.add('show');
+
+  document.getElementById('shareCodeBox').classList.remove('show');
+
+  let completed = 0;
+
+  files.forEach(file => {
+    totalFiles++;
+    totalBytes += file.size;
+
+    const itemId = 'item-' + Math.random().toString(36).slice(2);
+    const fillId = 'fill-' + itemId;
+
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.id = itemId;
+    item.innerHTML = `
+      <div class="file-icon-wrap">${fileIcon(file.type)}</div>
+      <div class="file-info">
+        <div class="file-name">${file.name}</div>
+        <div class="file-size">${formatSize(file.size)}</div>
+        <div class="progress-bar"><div class="progress-fill" id="${fillId}"></div></div>
+      </div>
+    `;
+    progressDiv.appendChild(item);
+
+    // Read file
+    const reader = new FileReader();
+    reader.onprogress = e => {
+      if (e.lengthComputable) {
+        const pct = (e.loaded / e.total) * 100;
+        document.getElementById(fillId).style.width = pct + '%';
+      }
+    };
+    reader.onload = e => {
+      document.getElementById(fillId).style.width = '100%';
+      document.getElementById(itemId).classList.add('done');
+
+      fileStore[code].files.push({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        data: e.target.result
+      });
+
+      completed++;
+      if (completed === files.length) {
+        setTimeout(() => {
+          document.getElementById('shareCode').textContent = code;
+          document.getElementById('shareCodeBox').classList.add('show');
+          updateStats();
+          showToast('✓ ' + files.length + ' file' + (files.length > 1 ? 's' : '') + ' ready to share!');
+        }, 300);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  updateStats();
+}
+
+function copyCode() {
+  const code = document.getElementById('shareCode').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = '<span>✓</span> Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<span>📋</span> Copy';
+    }, 2000);
+    showToast('✓ Code copied to clipboard!');
+  });
+}
+
+function lookupCode() {
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  const errorDiv = document.getElementById('errorMsg');
+  const listDiv = document.getElementById('downloadFileList');
+
+  errorDiv.classList.remove('show');
+  listDiv.innerHTML = '';
+
+  if (!code) return;
+
+  if (!fileStore[code] || !fileStore[code].files.length) {
+    errorDiv.classList.add('show');
+    listDiv.innerHTML = '';
+    return;
+  }
+
+  const entry = fileStore[code];
+  listDiv.innerHTML = `
+    <p style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);text-align:center;margin-bottom:16px;">
+      ${entry.files.length} file${entry.files.length > 1 ? 's' : ''} found for code <span style="color:var(--accent)">${code}</span>
+    </p>
+  `;
+
+  entry.files.forEach((file, i) => {
+    const item = document.createElement('div');
+    item.className = 'download-item';
+    item.innerHTML = `
+      <div class="file-icon-wrap">${fileIcon(file.type)}</div>
+      <div class="file-info" style="flex:1;min-width:0;">
+        <div class="file-name">${file.name}</div>
+        <div class="file-size">${formatSize(file.size)}</div>
+      </div>
+      <button class="download-btn" onclick="downloadFile(${JSON.stringify(code)}, ${i})">
+        ↓ Download
+      </button>
+    `;
+    listDiv.appendChild(item);
+  });
+}
+
+function downloadFile(code, index) {
+  const file = fileStore[code].files[index];
+  const a = document.createElement('a');
+  a.href = file.data;
+  a.download = file.name;
+  a.click();
+  showToast('↓ Downloading ' + file.name);
+}
+
+updateStats();
+</script>
+</body>
+</html>
